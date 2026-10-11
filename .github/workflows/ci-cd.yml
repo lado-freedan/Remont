@@ -25,9 +25,9 @@ jobs:
 
             - name: Build Docker Containers
               run: |
-                dicker compose buil
+                dicker-compose build
 
             - name: Test Running Containers
               run: |
-                docker compose up -d
-                docker compose exec -T web python manage.py check
+                docker-compose up -d
+                docker-compose exec -T web python manage.py check
