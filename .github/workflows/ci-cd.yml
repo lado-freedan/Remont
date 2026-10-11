@@ -1,0 +1,33 @@
+name: Remont CI/CD Pipeline
+
+on:
+    push:
+        branches: [ "main" ]
+    pull_request: 
+        branches: [ "main" ]
+
+jobs:
+    build-and-test:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout Repository
+              uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                python-version: "3.11"
+
+            - name: Create .env file for testing
+              run: |
+                cp .env.example .env
+
+            - name: Build Docker Containers
+              run: |
+                dicker compose buil
+
+            - name: Test Running Containers
+              run: |
+                docker compose up -d
+                docker compose exec -T web python manage.py check

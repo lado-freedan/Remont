@@ -15,6 +15,12 @@ class Project(models.Model):
         LAMINATE = "LAMINATE", "Laminate"
         OTHER = "OTHER", "Other"
 
+    class ProjectStatus(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        PENDING_REVIEW = "PENDING_REVIEW", "Pending Manager Review"
+        APPROVED = "APPROVED", "approved by Manager"
+        CHANGED_REQUESTED = "CHANGES_REQUESTED", "Change Requested"
+
     client_name = models.CharField(max_length=255, verbose_name="client name")
 
     designer = models.ForeignKey(
@@ -22,6 +28,13 @@ class Project(models.Model):
         on_delete=models.CASCADE,
         related_name="projects",
         verbose_name="Designer Name"
+    )
+
+    status = models.CharField(
+        max_length=25,
+        choices=ProjectStatus.choices,
+        default=ProjectStatus.DRAFT,
+        verbose_name="Project Status"
     )
 
     ceiling = models.CharField(
@@ -41,13 +54,28 @@ class Project(models.Model):
     autocad_pdf = models.FileField(upload_to="projects/pdfs/", blank=True, null=True, verbose_name="AutoCad Plan (PDF)")
     render_image = models.ImageField(upload_to="projects/renders/", blank=True, null=True, verbose_name="3D Renders")
     
-    comments = models.TextField(blank=True, null=True, verbose_name="Comments")
+    comments = models.TextField(blank=True, null=True, verbose_name="Designer Comments")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.client_name} - {self.designer.username}"
+        return f"{self.client_name} - {self.status}"
+
+
+class ProjectReview(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="reviews")
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Manager/Owner"
+    )
+    feedback = models.TextField(verbose_name="Manager Feedback")
+    approved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Review for {self.project.client_name} by {self.reviewer.username}"
 
 
 class ProjectMaterialItem(models.Model):

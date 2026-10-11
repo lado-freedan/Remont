@@ -1,13 +1,24 @@
 from django.contrib import admin
 
-from .models import Project, ProjectMaterialItem
+from .models import Project, ProjectMaterialItem, ProjectReview
+
+
+class ProjectReviewInline(admin.TabularInline):
+    model = ProjectReview
+    extra = 1
 
 
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
-    list_display = ("client_name", "designer", "ceiling", "flooring", "created_at")
-    list_filter = ("designer", "ceiling", "flooring")
+    list_display = ("client_name", "designer", "status", "ceiling", "flooring", "created_at")
+    list_filter = ("status", "designer", "ceiling", "flooring")
     search_fields = ("client_name", "comments")
+    inlines = [ProjectReviewInline]
+
+
+@admin.register(ProjectReview)
+class ProjectReviewAdmin(admin.ModelAdmin):
+    list_display = ("project", "reviewer", "approved", "created_at")
 
 @admin.register(ProjectMaterialItem)
 class ProjectMaterialItemAsmin(admin.ModelAdmin):

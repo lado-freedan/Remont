@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import User
+from .models import User, InternalChatMessage, SupportTicket
 
 
 @admin.register(User)
@@ -11,3 +11,10 @@ class CustomUserAdmin(UserAdmin):
     )
     list_display = ("username", "email", "first_name", "last_name", "role", "is_staff")
     list_filter = ("role", "is_staff", "is_superuser")
+
+
+@admin.register(SupportTicket)
+class SupportTicketAdmin(admin.ModelAdmin):
+    list_display = ("subject", "user", "status", "created_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("subject", "description")
