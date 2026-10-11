@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: remont_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - remont_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    container_name: remont_redis
+    ports:
+      - "6379:6379"
+
+  web:
+    build: .
+    container_name: remont_web
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+      - remont_media_volume:/app/media
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+
+  celery_worker:
+    build: .
+    container_name: remont_celery_worker
+    command: celery -A core worker --loglevel=info
+    volumes:
+      - .:/app
+      - remont_media_volume:/app/media
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+
+volumes:
+  remont_postgres_data:
+  remont_media_volume:
