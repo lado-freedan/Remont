@@ -10,3 +10,4 @@ requests
 openpyxl
 pillow
 python-dotenv
+cloudscraper
