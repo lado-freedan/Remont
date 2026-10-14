@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
-from .services import HardwareStoreScraper
+from .services import scrape_modus
 
 
 class MaterialSearchAPIView(APIView):
@@ -21,9 +21,9 @@ class MaterialSearchAPIView(APIView):
 
         results = []
         if store in ["domino", "all"]:
-            results.extend(HardwareStoreScraper.scrap_domino(query))
+            results.extend(scrape_modus.scrap_domino(query))
         if store in ["modus", "all"]:
-            results.extend(HardwareStoreScraper.scrap_modus(query))
+            results.extend(scrape_modus.scrap_modus(query))
 
         return Response({
             "query": query,
