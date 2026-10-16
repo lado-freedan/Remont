@@ -2,10 +2,49 @@ import openpyxl
 
 from django.http import HttpResponse
 from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import get_object_or_404
 
-from .models import Project
+from .models import Project, ProjectMaterialItem
+from .serializers import MaterialSwapSerializer, ProjectMaterialItemSerializer
+
+
+class ProjectMaterialSwapView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        serializer = MaterialSwapSerializer(data=request.data)
+        
+        if serializer.is_valid():
+            data = serializer.validated_data
+            item_id = data.get('material_item_id')
+
+            if item_id:
+                material_item = get_object_or_404(ProjectMaterialItem, id=item_id, project=project)
+                material_item.name = data['name']
+                material_item.store_name = data['store_name']
+                material_item.unit_price = data['unit_price']
+                material_item.quantity = data.get('quantity', material_item.quantity)
+                material_item.product_url = data.get('product_url', '')
+                material_item.image_url = data.get('image_url', '')
+                material_item.save()
+            else:
+                material_item = ProjectMaterialItem.objects.create(
+                    project=project,
+                    name=data['name'],
+                    store_name=data['store_name'],
+                    unit_price=data['unit_price'],
+                    quantity=data['quantity'],
+                    product_url=data.get('product_url', ''),
+                    image_url=data.get('image_url', '')
+                )
+
+            return Response(ProjectMaterialItemSerializer(material_item).data, status=status.HTTP_200_OK)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ExportProjectMaterialsExcelView(APIView):
