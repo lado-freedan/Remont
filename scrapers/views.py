@@ -17,7 +17,7 @@ class MaterialSearchAPIView(APIView):
             return Response({"error": "Query paarameter 'q' is required."}, status=status.HTTP_400_BAD_REQUEST)
 
         query_hash = hashlib.md5(query.encode("utf-8")).hexdigest()
-        cach_key = f"scraper:search"{query_hash}
+        cach_key = f"scraper:search:{query_hash}"
 
         caached_result = cache.get(cach_key)
         if caached_result:
