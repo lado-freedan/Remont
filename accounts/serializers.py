@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import User
+from .models import User, InternalChatMessage
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -29,3 +29,12 @@ class RegisterSerializer(serializers.ModelSerializer):
             role=validated_data.get("role", User.Role.STAFF)
         )
         return user
+
+
+class InternalChatMessageSerializer(serializers.ModelSerializer):
+    sender_username = serializers.CharField(source="sender.username", read_only=True)
+
+    class Meta:
+        model = InternalChatMessage
+        fields = ["id", "project", "sender", "sender_username", "message", "created_at"]
+        read_only_fields = ["id", "sender", "created_at"]
