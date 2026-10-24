@@ -8,12 +8,17 @@ class ProjectReviewInline(admin.TabularInline):
     extra = 1
 
 
+class ProjectMaterialItemInline(admin.TabularInline):
+    model = ProjectMaterialItem
+    extra = 1
+
+
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
     list_display = ("client_name", "designer", "status", "ceiling", "flooring", "created_at")
     list_filter = ("status", "designer", "ceiling", "flooring")
     search_fields = ("client_name", "comments")
-    inlines = [ProjectReviewInline]
+    inlines = [ProjectReviewInline, ProjectMaterialItemInline]
 
 
 @admin.register(ProjectReview)

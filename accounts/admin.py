@@ -18,3 +18,10 @@ class SupportTicketAdmin(admin.ModelAdmin):
     list_display = ("subject", "user", "status", "created_at")
     list_filter = ("status", "created_at")
     search_fields = ("subject", "description")
+
+
+@admin.register(InternalChatMessage)
+class InternalChatMessageAdmin(admin.ModelAdmin):
+    list_display = ("project", "sender", "message", "created_at")
+    list_filter = ("created_at", "sender")
+    search_fields = ("message",)
