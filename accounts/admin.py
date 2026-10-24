@@ -22,6 +22,6 @@ class SupportTicketAdmin(admin.ModelAdmin):
 
 @admin.register(InternalChatMessage)
 class InternalChatMessageAdmin(admin.ModelAdmin):
-    list_display = ("project", "sender", "message", "created_at")
+    list_display = ("sender", "receiver", "message", "is_read", "created_at")
     list_filter = ("created_at", "sender")
     search_fields = ("message",)
