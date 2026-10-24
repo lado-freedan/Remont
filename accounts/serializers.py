@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import User, InternalChatMessage
+from .models import User, InternalChatMessage, SupportTicket
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -38,3 +38,12 @@ class InternalChatMessageSerializer(serializers.ModelSerializer):
         model = InternalChatMessage
         fields = ["id", "project", "sender", "sender_username", "message", "created_at"]
         read_only_fields = ["id", "sender", "created_at"]
+
+
+class SuportTicketSerializer(serializers.ModelSerializer):
+    user_username = serializers.CharField(source="user.username", read_only=True)
+
+    class Meta:
+        model = SupportTicket
+        fields = ["id", "user", "user_username", "subject", "message", "status", "created_at"]
+        read_only_fields = ["id", "user", "status", "created_at"]

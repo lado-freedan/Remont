@@ -3,12 +3,12 @@ import openpyxl
 from django.http import HttpResponse
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework import status
+from rest_framework import status, generics, permissions
 from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import get_object_or_404
 
-from .models import Project, ProjectMaterialItem
-from .serializers import MaterialSwapSerializer, ProjectMaterialItemSerializer
+from .models import Project, ProjectMaterialItem, ProjectReview
+from .serializers import MaterialSwapSerializer, ProjectMaterialItemSerializer, ProjectReviewSerializer
 
 
 class ProjectMaterialSwapView(APIView):
@@ -81,3 +81,17 @@ class ExportProjectMaterialsExcelView(APIView):
             wb.save(response)
 
             return response
+
+
+class ProjectReviewListCreateView(generics.ListCreateAPIView):
+    serializer_class = ProjectReviewSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        project_id = self.request.query_params.get("project")
+        if project_id:
+            return ProjectReview.objects.filter(project_id=project_id)
+        return ProjectReview.objects.all()
+
+    def perform_create(self, serializer):
+        serializer.save(author=self.request.user)

@@ -2,8 +2,8 @@ from rest_framework import generics, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import User, InternalChatMessage
-from .serializers import UserSerializer, RegisterSerializer, InternalChatMessageSerializer
+from .models import User, InternalChatMessage, SupportTicket
+from .serializers import UserSerializer, RegisterSerializer, InternalChatMessageSerializer, SuportTicketSerializer
 
 
 class UserProfileView(APIView):
@@ -30,3 +30,15 @@ class InternalChatMessageListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(sender=self.request.user)
+
+class SuportTicketListCreateView(generics.ListCreateAPIView):
+    serializer_class = SuportTicketSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.is_superuser:
+            return SupportTicket.objects.all()
+        return SupportTicket.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)

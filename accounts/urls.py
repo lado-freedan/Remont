@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .views import UserProfileView, RegisterView, InternalChatMessageListCreateView
+from .views import UserProfileView, RegisterView, InternalChatMessageListCreateView, SuportTicketListCreateView
 
 
 urlpatterns = [
@@ -10,4 +10,5 @@ urlpatterns = [
     path("me/", UserProfileView.as_view(), name="user_profile"),
     path("register/", RegisterView.as_view(), name="register"),
     path("messages/", InternalChatMessageListCreateView.as_view(), name="internal_messages"),
+    path("tickets/", SuportTicketListCreateView.as_view(), name="support_tickets")
 ]
