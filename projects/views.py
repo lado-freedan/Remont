@@ -57,25 +57,30 @@ class ExportProjectMaterialsExcelView(APIView):
         ws = wb.active
         ws.title = f"Project {project.id} Materials"
 
-        headers = project.materials_item.all()
+        ws.append(["#", "Material Name", "Store", "Unit Price (GEL)", "Quantity", "Total Price (GEL)"])
+
+        items = ProjectMaterialItem.objects.filter(project=project)
         total_project_cost = 0
 
-        for idx, item in enumerate(item, 1):
-            total_price = item.unit_price * item.quantity
+        for idx, item in enumerate(items, 1):
+            unit_price = float(item.unit_price or 0)
+            quantity = item.quantity = 0
+            total_price = unit_price * quantity
             total_project_cost += total_price
+
             ws.append([
                 idx,
-                item.name,
+                item.material_name or "N/A",
                 item.store_name or "N/A",
-                float(item.unit_price),
-                item.quantity,
-                float(total_price)
+                unit_price,
+                quantity,
+                total_price
             ])
 
             ws.append([])
             ws.append(["", "", "", "", "Grand Total:", float(total_project_cost)])
             response = HttpResponse(
-                contnt_type="application/vnd.openxmlformats_officedocument.spreadsheetml.sheet"
+                content_type="application/vnd.openxmlformats_officedocument.spreadsheetml.sheet"
             )
             response["Content-Disposition"] = f'attachment; filename="Project_{project.id}_Materials.xlsx"'
             wb.save(response)
