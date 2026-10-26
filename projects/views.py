@@ -8,7 +8,34 @@ from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import get_object_or_404
 
 from .models import Project, ProjectMaterialItem, ProjectReview
-from .serializers import MaterialSwapSerializer, ProjectMaterialItemSerializer, ProjectReviewSerializer
+from .serializers import MaterialSwapSerializer, ProjectMaterialItemSerializer, ProjectReviewSerializer, ProjectSerializer
+
+
+class ProjectListCreateView(generics.ListCreateAPIView):
+    serializer_class = ProjectSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+
+        if user.is_superuser or user.role == "OWNER":
+            return Project.objects.all()
+        return Project.objects.filter(designer=user)
+
+    def perform_create(self, serializer):
+        designer = serializer.validated_data.get("designer", self.request.user)
+        serializer.save(designer=designer)
+
+
+class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = ProjectSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or user.role == "OWNER":
+            return Project.objects.all()
+        return Project.objects.filter(designer=user)
 
 
 class ProjectMaterialSwapView(APIView):
