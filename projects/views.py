@@ -23,8 +23,11 @@ class ProjectListCreateView(generics.ListCreateAPIView):
         return Project.objects.filter(designer=user)
 
     def perform_create(self, serializer):
-        designer = serializer.validated_data.get("designer", self.request.user)
-        serializer.save(designer=designer)
+        designer = serializer.validated_data.get("designer")
+        if not designer:
+            serializer.save(designer=self.request.user)
+        else:
+            serializer.save()
 
 
 class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -49,24 +52,31 @@ class ProjectMaterialSwapView(APIView):
             data = serializer.validated_data
             item_id = data.get('material_item_id')
 
+            material_name = data.get("material_name") or data.get("name", "")
+            store_name = data.get("store_name", "")
+            unit_price = data.get("unit_price", 0)
+            quantity = data.get("quantity", 1)
+            product_url = data.get("product_url", "")
+            image_url = data.get("image_url", "")
+
             if item_id:
                 material_item = get_object_or_404(ProjectMaterialItem, id=item_id, project=project)
-                material_item.name = data['name']
-                material_item.store_name = data['store_name']
-                material_item.unit_price = data['unit_price']
-                material_item.quantity = data.get('quantity', material_item.quantity)
-                material_item.product_url = data.get('product_url', '')
-                material_item.image_url = data.get('image_url', '')
+                material_item.material_name = material_name
+                material_item.store_name = store_name
+                material_item.unit_price = unit_price
+                material_item.quantity = quantity
+                material_item.product_url = product_url
+                material_item.image_url = image_url
                 material_item.save()
             else:
                 material_item = ProjectMaterialItem.objects.create(
                     project=project,
-                    name=data['name'],
-                    store_name=data['store_name'],
-                    unit_price=data['unit_price'],
-                    quantity=data['quantity'],
-                    product_url=data.get('product_url', ''),
-                    image_url=data.get('image_url', '')
+                    material_name=material_name,
+                    store_name=store_name,
+                    unit_price=unit_price,
+                    quantity=quantity,
+                    product_url=product_url,
+                    image_url=image_url
                 )
 
             return Response(ProjectMaterialItemSerializer(material_item).data, status=status.HTTP_200_OK)

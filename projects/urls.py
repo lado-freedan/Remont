@@ -11,7 +11,7 @@ from .views import (
 
 urlpatterns = [
     path("", ProjectListCreateView.as_view(), name="project_list_create"),
-    path("<int:pk/", ProjectDetailView.as_view(), name="project_detail"),
+    path("<int:pk>/", ProjectDetailView.as_view(), name="project_detail"),
     path("<int:project_id>/export-excel/", ExportProjectMaterialsExcelView.as_view(), name="project-export-excel"),
     path("<int:project_id>/swap-material/", ProjectMaterialSwapView.as_view(), name="project-swap-material"),
     path("reviews/", ProjectReviewListCreateView.as_view(), name="project_reviews"),
