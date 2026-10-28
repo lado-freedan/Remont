@@ -164,3 +164,21 @@ class ProjectMediaListCreateView(APIView):
             serializer.save(project=project, uploaded_by=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ProjectStatusUpdateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, project_id):
+        if not (request.user.is_superuser or request.user.role == "OWNER"):
+            return Response({"detail": "Only owners can change project status."}, status=status.HTTP_403_FORBIDDEN)
+
+        project = get_object_or_404(Project, id=project_id)
+        new_status = request.data.get("status")
+
+        if not new_status:
+            return Response({"status": ["This field is required."]}, status=status.HTTP_400_BAD_REQUEST)
+
+        project.status = new_status
+        project.save()
+        return Response(ProjectSerializer(project).data, status=status.HTTP_200_OK)

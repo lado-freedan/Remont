@@ -3,22 +3,13 @@ from rest_framework import serializers
 from .models import Project, ProjectMaterialItem, ProjectReview, ProjectMedia
 
 
-class ProjectSerializer(serializers.ModelSerializer):
-    designer_username = serializers.CharField(source="designer.username", read_only=True)
-    total_cost = serializers.SerializerMethodField()
+class ProjectMediaSerializer(serializers.ModelSerializer):
+    uploaded_by_username = serializers.CharField(source="uploaded_by.username", read_only=True)
 
     class Meta:
-        model = Project
-        fields = [
-            "id", "client_name", "designer", "designer_username",
-            "status", "ceiling", "flooring", "comments",
-            "total_cost", "created_at"
-        ]
-        read_only_fields = ["id", "created_at"]
-
-    def get_total_cost(self, obj):
-        items = ProjectMaterialItem.objects.filter(project=obj)
-        return sum(float(item.unit_price or 0) * float(item.quantity or 0) for item in items)
+        model = ProjectMedia
+        fields = ["id", "project", "title", "file", "media_type", "uploaded_by", "uploaded_by_username", "created_at"]
+        read_only_fields = ["id", "project", "uploaded_by", "created_at"]
 
 
 class ProjectMaterialItemSerializer(serializers.ModelSerializer):
@@ -30,6 +21,29 @@ class ProjectMaterialItemSerializer(serializers.ModelSerializer):
 
     def get_total_price(self, obj):
         return float(obj.unit_price * obj.quantity)
+
+
+
+class ProjectSerializer(serializers.ModelSerializer):
+    designer_username = serializers.CharField(source="designer.username", read_only=True)
+    total_cost = serializers.SerializerMethodField()
+
+    media_files = ProjectMediaSerializer(many=True, read_only=True)
+    material_items = ProjectMaterialItemSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Project
+        fields = [
+            "id", "client_name", "designer", "designer_username",
+            "status", "ceiling", "flooring", "comments",
+            "total_cost", "media_files", "material_items", "created_at"
+        ]
+        read_only_fields = ["id", "created_at"]
+
+    def get_total_cost(self, obj):
+        items = ProjectMaterialItem.objects.filter(project=obj)
+        return sum(float(item.unit_price or 0) * float(item.quantity or 0) for item in items)
+
 
 
 class MaterialSwapSerializer(serializers.Serializer):
@@ -51,10 +65,3 @@ class ProjectReviewSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "author", "created_at"]
 
 
-class ProjectMediaSerializer(serializers.ModelSerializer):
-    uploaded_by_username = serializers.CharField(source="uploaded_by.username", read_only=True)
-
-    class Meta:
-        model = ProjectMedia
-        fields = ["id", "project", "title", "file", "media_type", "uploaded_by", "uploaded_by_username", "created_at"]
-        read_only_fields = ["id", "project", "uploaded_by", "created_at"]

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Project, ProjectMaterialItem, ProjectReview
+from .models import Project, ProjectMaterialItem, ProjectReview, ProjectMedia
 
 
 class ProjectReviewInline(admin.TabularInline):
@@ -28,4 +28,9 @@ class ProjectReviewAdmin(admin.ModelAdmin):
 @admin.register(ProjectMaterialItem)
 class ProjectMaterialItemAsmin(admin.ModelAdmin):
     list_display = ("project", "store_name", "material_name", "unit_price", "quantity", "total_price")
-    
+
+@admin.register(ProjectMedia)
+class ProjectMediaAdmin(admin.ModelAdmin):
+    list_display = ("id", "project", "title", "media_type", "uploaded_by", "created_at")
+    list_filter = ("media_type", "created_at")
+    search_fields = ("title", "project__client_name")    
