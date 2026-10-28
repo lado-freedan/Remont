@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Project, ProjectMaterialItem, ProjectReview
+from .models import Project, ProjectMaterialItem, ProjectReview, ProjectMedia
 
 
 class ProjectSerializer(serializers.ModelSerializer):
@@ -49,3 +49,12 @@ class ProjectReviewSerializer(serializers.ModelSerializer):
         model = ProjectReview
         fields = ["id", "project", "author", "author_username", "rating", "comment", "created_at"]
         read_only_fields = ["id", "author", "created_at"]
+
+
+class ProjectMediaSerializer(serializers.ModelSerializer):
+    uploaded_by_username = serializers.CharField(source="uploaded_by.username", read_only=True)
+
+    class Meta:
+        model = ProjectMedia
+        fields = ["id", "project", "title", "file", "media_type", "uploaded_by", "uploaded_by_username", "created_at"]
+        read_only_fields = ["id", "project", "uploaded_by", "created_at"]

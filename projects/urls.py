@@ -5,7 +5,8 @@ from .views import (
     ProjectMaterialSwapView,
     ProjectReviewListCreateView,
     ProjectListCreateView,
-    ProjectDetailView
+    ProjectDetailView,
+    ProjectMediaListCreateView
 )
 
 
@@ -15,4 +16,5 @@ urlpatterns = [
     path("<int:project_id>/export-excel/", ExportProjectMaterialsExcelView.as_view(), name="project-export-excel"),
     path("<int:project_id>/swap-material/", ProjectMaterialSwapView.as_view(), name="project-swap-material"),
     path("reviews/", ProjectReviewListCreateView.as_view(), name="project_reviews"),
+    path("<int:project_id>/media/", ProjectMediaListCreateView.as_view(), name="project_media"),
 ]

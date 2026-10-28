@@ -94,3 +94,21 @@ class ProjectMaterialItem(models.Model):
 
     def __str__(self):
         return f"{self.material_name} - {self.project.client_name}"
+
+
+class ProjectMedia(models.Model):
+    MEDIA_TYPES = (
+        ("RENDER", "3D Render"),
+        ("AUTOCAD", "AutoCAD / Plan"),
+        ("DOCUMENT", "Document"),
+    )
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="media_files")
+    title = models.CharField(max_length=255)
+    file = models.FileField(upload_to="project_media/")
+    media_type = models.CharField(max_length=20, choices=MEDIA_TYPES, default="RENDER")
+    uploaded_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.title} ({self.get_media_type_display()}) - Project {self.project.id}"
