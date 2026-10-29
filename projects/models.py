@@ -112,3 +112,16 @@ class ProjectMedia(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.get_media_type_display()}) - Project {self.project.id}"
+
+
+class ProjectMessage(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey("accounts.User", on_delete=models.CASCADE)
+    text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"Message by {self.sender.username} on Project {self.project.id}"

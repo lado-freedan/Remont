@@ -8,8 +8,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.shortcuts import get_object_or_404
 
-from .models import Project, ProjectMaterialItem, ProjectReview, ProjectMedia
-from .serializers import MaterialSwapSerializer, ProjectMaterialItemSerializer, ProjectReviewSerializer, ProjectSerializer, ProjectMediaSerializer
+from .models import Project, ProjectMaterialItem, ProjectReview, ProjectMedia, ProjectMessage
+from .serializers import (
+    MaterialSwapSerializer,
+    ProjectMaterialItemSerializer,
+    ProjectReviewSerializer,
+    ProjectSerializer,
+    ProjectMediaSerializer,
+    ProjectMessageSerializer
+)
 
 
 class ProjectListCreateView(generics.ListCreateAPIView):
@@ -182,3 +189,28 @@ class ProjectStatusUpdateView(APIView):
         project.status = new_status
         project.save()
         return Response(ProjectSerializer(project).data, status=status.HTTP_200_OK)
+
+
+class ProjectMessageListCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, project_id):
+        project = get_object_or_404(Project, id=project_id)
+
+        if not (request.user.is_superuser or request.user.role == "OWNER" or project.designer == request.user):
+            return Response({"detail": "Access denied."}, status=status.HTTP_403_FORBIDDEN)
+
+        messages = ProjectMessage.objects.filter(project=project)
+        serializer = ProjectMessageSerializer(messages, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        if not (request.user.is_superuser or request.user.role == "OWNER" or project.designer == request.user):
+            return Response({"detail": "Access denied."}, status=status.HTTP_403_FORBIDDEN)
+
+        serializer = ProjectMessageSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(project=project, sender=request.user)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
