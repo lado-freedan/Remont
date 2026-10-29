@@ -1,9 +1,42 @@
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.contrib.auth import get_user_model
 
 from .models import User, InternalChatMessage, SupportTicket
-from .serializers import UserSerializer, RegisterSerializer, InternalChatMessageSerializer, SuportTicketSerializer
+from .serializers import (
+    UserSerializer,
+    RegisterSerializer,
+    InternalChatMessageSerializer,
+    SuportTicketSerializer,
+    UserManagerSerializer,
+    AdminCreateUserSerializer
+)
+
+
+User = get_user_model()
+
+class IsOwnerOrSuperuser(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and (request.user.is_superuser or request.user.role == "OWNER")
+
+
+class UserListCreateAdminView(generics.ListCreateAPIView):
+    permission_classes = [IsOwnerOrSuperuser]
+
+    def get_serializer_class(self):
+        if self.request.method == "POST":
+            return AdminCreateUserSerializer
+        return UserManagerSerializer
+
+    def get_queryset(self):
+        return User.objects.all().order_by("-date_joined")
+
+
+class UserDetailAdminView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = User.objects.all()
+    serializer_class = UserManagerSerializer
+    permission_classes = [IsOwnerOrSuperuser]
 
 
 class UserProfileView(APIView):
