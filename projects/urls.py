@@ -8,7 +8,9 @@ from .views import (
     ProjectDetailView,
     ProjectMediaListCreateView,
     ProjectStatusUpdateView,
-    ProjectMessageListCreateView
+    ProjectMessageListCreateView,
+    ProjectMaterialItemDetailView,
+    MaterialCatalogListView
 )
 
 
@@ -21,4 +23,6 @@ urlpatterns = [
     path("<int:project_id>/media/", ProjectMediaListCreateView.as_view(), name="project_media"),
     path("<int:project_id>/status/", ProjectStatusUpdateView.as_view(), name="project_status_update"),
     path("<int:project_id>/messages/", ProjectMessageListCreateView.as_view(), name="project_messages"),
+    path("materials/<int:pk>/", ProjectMaterialItemDetailView.as_view(), name="material_detail"),
+    path("materials/catalog/", MaterialCatalogListView.as_view(), name="material_catalog_list"),
 ]
