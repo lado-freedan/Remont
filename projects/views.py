@@ -192,27 +192,18 @@ class ProjectStatusUpdateView(APIView):
         return Response(ProjectSerializer(project).data, status=status.HTTP_200_OK)
 
 
-class ProjectMessageListCreateView(APIView):
+class InternalChatListCreateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    def get(self, request, project_id):
-        project = get_object_or_404(Project, id=project_id)
-
-        if not (request.user.is_superuser or request.user.role == "OWNER" or project.designer == request.user):
-            return Response({"detail": "Access denied."}, status=status.HTTP_403_FORBIDDEN)
-
-        messages = ProjectMessage.objects.filter(project=project)
+    def get(self, request):
+        messages = ProjectMessage.objects.all()
         serializer = ProjectMessageSerializer(messages, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    def post(self, request, project_id):
-        project = get_object_or_404(Project, id=project_id)
-        if not (request.user.is_superuser or request.user.role == "OWNER" or project.designer == request.user):
-            return Response({"detail": "Access denied."}, status=status.HTTP_403_FORBIDDEN)
-
+    def post(self, request):
         serializer = ProjectMessageSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save(project=project, sender=request.user)
+            serializer.save(sender=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

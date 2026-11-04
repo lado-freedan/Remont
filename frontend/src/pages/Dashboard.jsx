@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
+import GlobalChatWidget from '../pages/GlobalChatWidget';
 
 export default function Dashboard() {
   const [projects, setProjects] = useState([]);
@@ -89,6 +90,7 @@ export default function Dashboard() {
           </table>
         </div>
       )}
+      <GlobalChatWidget />
     </div>
   );
 }
