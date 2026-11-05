@@ -48,7 +48,7 @@ class UserProfileView(APIView):
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsOwnerOrSuperuser]
     serializer_class = RegisterSerializer
 
 class InternalChatMessageListCreateView(generics.ListCreateAPIView):

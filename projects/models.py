@@ -115,7 +115,7 @@ class ProjectMedia(models.Model):
 
 
 class ProjectMessage(models.Model):
-    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="messages")
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="messages", null=True, blank=True)
     sender = models.ForeignKey("accounts.User", on_delete=models.CASCADE)
     text = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)

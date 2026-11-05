@@ -8,11 +8,12 @@ export default function GlobalChatWidget() {
     const [newMessage, setNewMessage] = useState([]);
     const [hasUnread, setHasUnread] = useState("");
     const lastMessageCountRef = useRef(0);
-    const messagesEndRef = useRef(null);
+    // const messagesEndRef = useRef(null);
+    const currentUsername = localStorage.getItem("username") || "";
 
     const fetchMessages = async () => {
         try {
-            const response = await API.get("messages/");
+            const response = await API.get("projects/messages/");
             const data = response.data;
 
             if (data.length > lastMessageCountRef.current && lastMessageCountRef.current !== 0){
@@ -32,11 +33,11 @@ export default function GlobalChatWidget() {
         return () => clearInterval(interval);
     }, []);
 
-    useEffect(() => {
-        if (isOpen) {
-            messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-        }
-    }, [messages, isOpen]);
+    //useEffect(() => {
+        //if (isOpen) {
+            //messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        //}
+    //}, [messages, isOpen]);
 
     const toggleChat = () => {
         setIsOpen(!isOpen);
@@ -50,7 +51,7 @@ export default function GlobalChatWidget() {
         if (!newMessage.trim()) return;
 
         try {
-            await API.post("messages/", { text: newMessage });
+            await API.post("projects/messages/", { text: newMessage });
             setNewMessage("");
             fetchMessages();
         }   catch (err) {
@@ -87,7 +88,9 @@ export default function GlobalChatWidget() {
 
                     <div style={{ flex: 1, padding: "12px", overflowY: "auto", backgroundColor: "#f8fafc", display: "flex", flexDirection: "column", gap: "10px"}}>
                         {messages.length > 0 ? (
-                            messages.map((msg) => (
+                            messages.map((msg) => {
+                                const isMe = msg.sender_username === currentUsername;
+                                return (
                                 <div
                                     key={msg.id}
                                     style={{
@@ -97,22 +100,25 @@ export default function GlobalChatWidget() {
                                         border: "1px solid #e2e8f0",
                                         boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
                                         maxWidth: "85%",
-                                        alignSelf: "flex-start"
+                                        alignSelf: isMe ? "flex-end" : "flex-start",
+                                        textAlign: isMe ? "right" : "left"
                                     }}
                                 >
-                                    <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "11px", color: "#64748b", marginBottom: "4px" }}>
-                                        <strong style={{ color: "#2563eb" }}>{msg.sender_username}</strong>
+                                    <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "11px", color: "#64748b", marginBottom: "4px", flexDirection: isMe ? "row-reverse" : "row" }}>
+                                        <strong style={{ color: isMe ? "#dc2626" : "#2563eb" }}>
+                                            {msg.sender_username}
+                                        </strong>
                                         <span>{new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                     </div>
                                     <p style={{ margin: 0, fontSize: "13px", color: "#1e293b", wordBreak: "break-word" }}>{msg.text}</p>
                                 </div>
-                            ))
+                            );
+                        })
                         )   :   (
                             <div style={{ textAlign: "center", color: "#94a3b8", fontSize: "13px", marginTop: "40px"}}>
                                 No messages yet. Start the conversation!
                             </div>
                         )}
-                        <div ref={messagesEndRef} />
                     </div>
 
                     <form onSubmit={handleSendMessage} style={{ padding: "10px", borderTop: "1px solid #e2e8f0", backgroundColor: "#fff", display: "flex", gap: "8px"}}>

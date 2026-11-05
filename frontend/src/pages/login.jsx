@@ -24,6 +24,7 @@ export default function Login() {
 
             localStorage.setItem('access_token', response.data.access);
             localStorage.setItem('refresh_token', response.data.refresh);
+            localStorage.setItem("username", username);
 
             console.log("Saved Token Check:", localStorage.getItem('access_token'));
 
