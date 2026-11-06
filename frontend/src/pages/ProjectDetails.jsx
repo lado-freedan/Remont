@@ -10,6 +10,10 @@ export default function ProjectDetail() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [editingMaterial, setEditingMaterial] = useState(null)
+    const [materialName, setMaterialName] = useState('');
+    const [storeName, setStoreName] = useState('');
+    const [quantity, setQuantity] = useState('');
+    const [unitPrice, setUnitPrice] = useState('');
 
     const fetchProjectDetail = async () => {
         try {
@@ -30,6 +34,19 @@ export default function ProjectDetail() {
             fetchProjectDetail();
         }
     }, [id]);
+
+    const handleDeleteProject = async () => {
+        if (window.confirm('Are you sure you want to delete this project?')) {
+            try {
+                await API.delete(`projects/${id}/`);
+                alert('Project deleted successfully.');
+                navigate('/dashboard');
+            }   catch (err) {
+                console.error('Error deleting project:', err);
+                alert('Failed to delete project.');
+            }
+        }
+    };
 
     const handleDeleteMaterial = async (materialId) => {
         if (window.confirm('Are you sure you want delete?')) {
@@ -52,6 +69,43 @@ export default function ProjectDetail() {
         }   catch (err) {
             console.error("Error in editing material:", err.response?.data || err.message);
             alert("Editing ondone.");
+        }
+    };
+
+    const handleAddMaterial = async (e) => {
+        e.preventDefault();
+        try {
+            await API.post(`projects/materials/`, {
+                project: id,
+                material_name: materialName,
+                store_name: storeName,
+                quantity: quantity,
+                unit_price: unitPrice,
+            });
+            alert('Material added successfully!');
+            window.location.reload();
+        }   catch (err) {
+            console.error('Error adding material:', err);
+            alert('Failed to add material.');
+        }
+    };
+
+    const handleExportExcel = async () => {
+        try {
+            const response = await API.get(`projects/${id}/export-excel/`, {
+                responseType: 'blob',
+            });
+    
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Project_${id}_Materials.xlsx`);
+            document.body.appendChild(link);
+            link.click();
+            link.parentNode.removeChild(link);
+        }   catch (err) {
+            console.error('Error downloading excel:', err);
+            alert('Failed to download Excel file.');
         }
     };
 
@@ -91,15 +145,36 @@ export default function ProjectDetail() {
                 Material Catalog
             </button>
 
+            <button
+                onClick={handleDeleteProject}
+                style={{ padding: '10px 20px', backgroundColor: '#dc2626', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600'}}
+            >
+                Delete Project
+            </button>
+
             <div style={{ background: '#ffffff', padding: '25px', borderRadius: '12px', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)', marginBottom: '20px' }}>
                 <h1 style={{ color: '#1a202c', marginBottom: '15px' }}>Project for Client: {project.client_name}</h1>
                 <p><strong>Status:</strong> {project.status}</p>
                 <p><strong>Assigned Designer:</strong> {project.designer_username || 'Unassignet'}</p>
-                <p><strong>Comments:</strong> {project.comments}</p>
-                <p><strong>Ceiling:</strong> {project.ceiling}</p>
-                <p><strong>Flooring:</strong> {project.flooring}</p>
+                <p><strong>Projct Info:</strong> {project.comments}</p>
                 <p><strong>Total Cost:</strong> ${project.total_cost || 'N/A'}</p>
             </div>
+
+            <button
+                onClick={handleExportExcel}
+                style={{
+                    padding: '10px 20px',
+                    backgroundColor: '#16a34a', 
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    marginLeft: '10px'
+                }}
+            >
+                Download Excel Report
+            </button>
 
             <div style={{ background: '#ffffff', padding: '25px', borderRadius: '12px', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)', marginBottom: '20px' }}>
                 <h3>3D Renders & Documents:</h3>
@@ -236,6 +311,48 @@ export default function ProjectDetail() {
                     </div>
                 </div>
             )}
+            <div style={{ marginTop: '30px', background: '#fff', padding: '20px', borderRadius: '12px' }}>
+                <h3>Add New Material Item</h3>
+                <form onSubmit={handleAddMaterial} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <input
+                    type="text"
+                    placeholder="Material Name"
+                    value={materialName}
+                    onChange={(e) => setMaterialName(e.target.value)}
+                    required
+                    style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                    />
+                    <input
+                    type="text"
+                    placeholder="Store Name"
+                    value={storeName}
+                    onChange={(e) => setStoreName(e.target.value)}
+                    style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                    />
+                    <input
+                    type="number"
+                    placeholder="Quantity"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                    required
+                    style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                    />
+                    <input
+                    type="number"
+                    placeholder="Unit Price"
+                    value={unitPrice}
+                    onChange={(e) => setUnitPrice(e.target.value)}
+                    required
+                    style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                    />
+                    <button
+                    type="submit"
+                    style={{ padding: '10px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}
+                    >
+                    Add Material
+                    </button>
+                </form>
+                </div>
         </div>
     );
 }

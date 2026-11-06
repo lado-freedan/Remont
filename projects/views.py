@@ -20,6 +20,16 @@ from .serializers import (
 )
 
 
+class IsOwnerOrReadOnlyForProject(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+
+        if request.method == "DELETE":
+            return request.user.is_superuser or request.user.role =="OWNER"
+
+        return request.user.is_superuser or request.user.role == "OWNER" or obj.designer == request.user
+
 class ProjectListCreateView(generics.ListCreateAPIView):
     serializer_class = ProjectSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -41,7 +51,7 @@ class ProjectListCreateView(generics.ListCreateAPIView):
 
 class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = ProjectSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnlyForProject]
 
     def get_queryset(self):
         user = self.request.user
@@ -110,7 +120,7 @@ class ExportProjectMaterialsExcelView(APIView):
 
         for idx, item in enumerate(items, 1):
             unit_price = float(item.unit_price or 0)
-            quantity = item.quantity = 0
+            quantity = float(item.quantity or 0)
             total_price = unit_price * quantity
             total_project_cost += total_price
 
@@ -226,3 +236,21 @@ class MaterialCatalogListView(APIView):
         items = ProjectMaterialItem.objects.all().order_by("-id")
         serializer = ProjectMaterialItemSerializer(items, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ProjectMaterialListCreateView(generics.ListCreateAPIView):
+    queryset = ProjectMaterialItem.objects.all()
+    serializer_class = ProjectMaterialItemSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        project_id = self.request.query_params.get("project")
+        
+        queryset = ProjectMaterialItem.objects.all()
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+            
+        if user.is_superuser or user.role == "OWNER":
+            return queryset
+        return queryset.filter(project__designer=user)

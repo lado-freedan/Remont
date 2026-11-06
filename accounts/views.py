@@ -75,3 +75,8 @@ class SuportTicketListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+class UserDetailAdminView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = User.objects.all()
+    serializer_class = UserManagerSerializer
+    permission_classes = [IsOwnerOrSuperuser]

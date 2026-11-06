@@ -23,6 +23,19 @@ export default function DesignerProfile() {
     fetchDesigner();
   }, [id]);
 
+  const handleDeleteDesigner = async () => {
+  if (window.confirm('Are you sure you want to delete this designer?')) {
+    try {
+      await API.delete(`accounts/users/${id}/`);
+      alert('Designer deleted successfully.');
+      navigate('/dashboard');
+    } catch (err) {
+      console.error('Error deleting designer:', err);
+      alert('Failed to delete designer.');
+    }
+  }
+};
+
   if (loading) {
     return <div style={{ textAlign: 'center', marginTop: '50px', fontFamily: 'Segoe UI' }}>Loading designer profile...</div>;
   }
@@ -38,6 +51,21 @@ export default function DesignerProfile() {
       ) : (
         <p style={{ color: '#ef4444' }}>No designer found</p>
       )}
+      <button
+        onClick={handleDeleteDesigner}
+        style={{
+          padding: '10px 20px',
+          backgroundColor: '#dc2626',
+          color: '#fff',
+          border: 'none',
+          borderRadius: '6px',
+          fontWeight: '600',
+          cursor: 'pointer',
+          marginTop: '20px'
+        }}
+      >
+        Delete Designer
+      </button>
       <button
         onClick={() => navigate('/dashboard')}
         style={{ marginTop: '25px', padding: '10px 20px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}
