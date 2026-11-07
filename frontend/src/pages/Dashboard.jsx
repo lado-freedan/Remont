@@ -75,7 +75,9 @@ export default function Dashboard() {
               {designerDropdownOpen && (
                 <div style={{ position: 'absolute', top: '100%', right: 0, backgroundColor: '#fff', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', borderRadius: '8px', minWidth: '200px', padding: '8px 0', zIndex: 100, border: '1px solid #e2e8f0' }}>
                   {designers.length > 0 ? (
-                    designers.map((designer) => (
+                    designers
+                      .filter((designer) => designer.role !== 'OWNER' && !designer.is_superuser)  
+                      .map((designer) => (
                       <div 
                         key={designer.id} 
                         onClick={() => navigate(`/designers/${designer.id}`)}

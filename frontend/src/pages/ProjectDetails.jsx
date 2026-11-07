@@ -6,6 +6,8 @@ import API from '../services/api';
 export default function ProjectDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const [user, setUser] = useState(null);
+    const [isOwner, setIsOwner] = useState(false);
     const [project, setProject] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -14,6 +16,17 @@ export default function ProjectDetail() {
     const [storeName, setStoreName] = useState('');
     const [quantity, setQuantity] = useState('');
     const [unitPrice, setUnitPrice] = useState('');
+    const [openInfoModal, setOpenInfoModal] = useState(false);
+    const [openMediaModal, setOpenMediaModal] = useState(false);
+    const [newInfo, setNewInfo] = useState('');
+    const [selectedFile, setSelectedFile] = useState(null);
+    const [actionDropdownOpen, setActionDropdownOpen] = useState(false);
+    const [openMaterialModal, setOpenMaterialModal] = useState(false);
+    const [openChangeDesignerModal, setOpenChangeDesignerModal] = useState(false);
+    const [openChangeStatusModal, setOpenChangeStatusModal] = useState(false);
+    const [selectedDesigner, setSelectedDesigner] = useState('');
+    const [selectedStatus, setSelectedStatus] = useState('');
+    const [designers, setDesigners] = useState([]);
 
     const fetchProjectDetail = async () => {
         try {
@@ -33,6 +46,18 @@ export default function ProjectDetail() {
         if (id) {
             fetchProjectDetail();
         }
+
+        API.get('accounts/me/')
+            .then(res => {
+                const userData = res.data;
+                const ownerCheck = userData.role === 'OWNER' || userData.is_superuser || userData.username === 'Vako';
+                setIsOwner(ownerCheck);
+            })
+            .catch(err => console.error('Error fetching current user:', err));
+
+        API.get('accounts/users/')
+            .then(res => setDesigners(res.data))
+            .catch(err => console.error('Error fetching designers:', err));
     }, [id]);
 
     const handleDeleteProject = async () => {
@@ -117,40 +142,168 @@ export default function ProjectDetail() {
         );
     };
 
+    const handleUpdateInfo = async () => {
+        try {
+            await API.patch(`projects/${id}/`, { comments: newInfo });
+            alert('Project info updated successfully!');
+            window.location.reload();
+        }   catch (err) {
+            console.error('Error updating info:', err);
+            alert('Failed to update info.');
+        }
+    };
+
+    const handleUploadMedia = async () => {
+        if (!selectedFile) {
+            alert('Please select a file first.');
+            return;
+        }
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('media_type', 'RENDER');
+        formData.append('title', selectedFile.name);
+
+        try {
+            await API.post(`projects/${id}/media/`, formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            alert('Media uplaoded successfully!');
+            window.location.reload();
+        }   catch (err) {
+            console.error('Error uploading media:', err);
+            alert('Failed to upload media.');
+        }
+        const handleUpdateDesigner = async (newDesignerId) => {
+            try {
+                await API.patch(`projects/${id}/`, { designer: newDesignerId });
+                alert('Designer updated successfully!');
+                window.location.reload();
+            } catch (err) {
+                console.error('Error updating designer:', err);
+                alert('Failed to update designer.');
+            }
+        };
+        const handleUpdateStatus = async (newStatus) => {
+            try {
+                await API.post(`projects/${id}/status/`, { status: newStatus });
+                alert('Project status updated successfully!');
+                window.location.reload();
+            }   catch (err) {
+                console.error('Error updating status:', err);
+                alert('Failed to update status.');
+            }
+        };
+    };
+
     if (loading) return <div style={{ padding: '40px', textAlign: 'center' }}>Loading projects details...</div>;
     if (error) return <div style={{ padding: '40px', color: 'red', textAlign: 'center' }}>{error}</div>;
     if (!project) return null;
 
     return (
         <div style={{ padding: '30px', fontFamily: 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif', background: '#f4f6f9', minHeight: '100vh', direction: 'ltr' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', position: 'relative' }}>
+            
             <button
                 onClick={() => navigate('/dashboard')}
-                style={{ marginBottom: '20px', padding: '8px 16px', backgroundColor: '#4a5568', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer' }}
+                style={{ padding: '10px 18px', backgroundColor: '#334155', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}
             >
-                Back to Dashboard
+                ← Back to Dashboard
             </button>
 
-            <button
-                onClick={openSwapWindow}
-                style={{
-                    padding: "8px 16px",
-                    backgroundColor: "#8b5cf6",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontWeight: "bold"
-                }}
-            >
-                Material Catalog
-            </button>
+            <div style={{ position: 'relative' }}>
+                <button
+                onClick={() => setActionDropdownOpen(!actionDropdownOpen)}
+                style={{ padding: '10px 20px', backgroundColor: '#4f46e5', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }}
+                >
+                Actions ▾
+                </button>
 
-            <button
-                onClick={handleDeleteProject}
-                style={{ padding: '10px 20px', backgroundColor: '#dc2626', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600'}}
-            >
-                Delete Project
-            </button>
+                {actionDropdownOpen && (
+                <div style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: '110%',
+                    backgroundColor: '#fff',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    zIndex: 100,
+                    minWidth: '200px',
+                    border: '1px solid #e2e8f0'
+                }}>
+                    <div
+                    onClick={() => { setActionDropdownOpen(false); navigate('/swap-catalog'); }}
+                    style={{ padding: '10px 16px', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '14px', color: '#334155' }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}
+                    >
+                    📦 Material Catalog
+                    </div>
+                    <div
+                    onClick={() => { setActionDropdownOpen(false); setOpenInfoModal(true); }}
+                    style={{ padding: '10px 16px', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '14px', color: '#334155' }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}
+                    >
+                    ✏️ Add Project Info
+                    </div>
+                    <div
+                    onClick={() => { setActionDropdownOpen(false); setOpenMediaModal(true); }}
+                    style={{ padding: '10px 16px', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '14px', color: '#334155' }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}
+                    >
+                    🖼️ Add Renders & Documents
+                    </div>
+                    <div
+                    onClick={() => { setActionDropdownOpen(false); setOpenMaterialModal(true); }} 
+                    style={{ padding: '10px 16px', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '14px', color: '#334155' }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}
+                    >
+                    ➕ Add Material Item
+                    </div>
+                    <div
+                    onClick={() => { setActionDropdownOpen(false); handleExportExcel(); }}
+                    style={{ padding: '10px 16px', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '14px', color: '#16a34a', fontWeight: '500' }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}
+                    >
+                    📊 Download Excel Report
+                    </div>
+                    {isOwner && (
+                        <>
+                            <div
+                            onClick={() => { setActionDropdownOpen(false); setOpenChangeDesignerModal(true); }}
+                            style={{ padding: '10px 16px', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '14px', color: '#2563eb', fontWeight: '500' }}
+                            onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                            onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}
+                            >
+                            👤 Change Assigned Designer
+                            </div>
+
+                            <div
+                            onClick={() => { setActionDropdownOpen(false); setOpenChangeStatusModal(true); }}
+                            style={{ padding: '10px 16px', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '14px', color: '#2563eb', fontWeight: '500' }}
+                            onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
+                            onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}
+                            >
+                            🔄 Change Project Status
+                            </div>
+                        </>
+                    )}
+                    <div
+                    onClick={() => { setActionDropdownOpen(false); handleDeleteProject(); }}
+                    style={{ padding: '10px 16px', cursor: 'pointer', fontSize: '14px', color: '#dc2626', fontWeight: '500' }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#fef2f2'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}
+                    >
+                    🗑️ Delete Project
+                    </div>
+                </div>
+                )}
+            </div>
+            </div>
 
             <div style={{ background: '#ffffff', padding: '25px', borderRadius: '12px', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)', marginBottom: '20px' }}>
                 <h1 style={{ color: '#1a202c', marginBottom: '15px' }}>Project for Client: {project.client_name}</h1>
@@ -159,22 +312,6 @@ export default function ProjectDetail() {
                 <p><strong>Projct Info:</strong> {project.comments}</p>
                 <p><strong>Total Cost:</strong> ${project.total_cost || 'N/A'}</p>
             </div>
-
-            <button
-                onClick={handleExportExcel}
-                style={{
-                    padding: '10px 20px',
-                    backgroundColor: '#16a34a', 
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    marginLeft: '10px'
-                }}
-            >
-                Download Excel Report
-            </button>
 
             <div style={{ background: '#ffffff', padding: '25px', borderRadius: '12px', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)', marginBottom: '20px' }}>
                 <h3>3D Renders & Documents:</h3>
@@ -311,48 +448,212 @@ export default function ProjectDetail() {
                     </div>
                 </div>
             )}
-            <div style={{ marginTop: '30px', background: '#fff', padding: '20px', borderRadius: '12px' }}>
-                <h3>Add New Material Item</h3>
-                <form onSubmit={handleAddMaterial} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <input
-                    type="text"
-                    placeholder="Material Name"
-                    value={materialName}
-                    onChange={(e) => setMaterialName(e.target.value)}
-                    required
-                    style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+            
+                {openInfoModal && (
+                <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+                    <div style={{ background: '#fff', padding: '20px', borderRadius: '8px', width: '400px' }}>
+                    <h3>Add Project Info</h3>
+                    <textarea
+                        rows="4"
+                        placeholder="Enter project details..."
+                        value={newInfo}
+                        onChange={(e) => setNewInfo(e.target.value)}
+                        style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1', marginBottom: '10px' }}
                     />
-                    <input
-                    type="text"
-                    placeholder="Store Name"
-                    value={storeName}
-                    onChange={(e) => setStoreName(e.target.value)}
-                    style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
-                    />
-                    <input
-                    type="number"
-                    placeholder="Quantity"
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
-                    required
-                    style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
-                    />
-                    <input
-                    type="number"
-                    placeholder="Unit Price"
-                    value={unitPrice}
-                    onChange={(e) => setUnitPrice(e.target.value)}
-                    required
-                    style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
-                    />
-                    <button
-                    type="submit"
-                    style={{ padding: '10px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}
-                    >
-                    Add Material
-                    </button>
-                </form>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                        <button onClick={() => setOpenInfoModal(false)} style={{ padding: '8px 12px', background: '#cbd5e1', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+                        <button onClick={handleUpdateInfo} style={{ padding: '8px 12px', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Save Info</button>
+                    </div>
+                    </div>
                 </div>
+                )}
+
+                {openMediaModal && (
+                <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+                    <div style={{ background: '#fff', padding: '20px', borderRadius: '8px', width: '400px' }}>
+                    <h3>Upload Render or Document</h3>
+                    <input
+                        type="file"
+                        onChange={(e) => setSelectedFile(e.target.files[0])}
+                        style={{ width: '100%', marginBottom: '15px' }}
+                    />
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                        <button onClick={() => setOpenMediaModal(false)} style={{ padding: '8px 12px', background: '#cbd5e1', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+                        <button onClick={handleUploadMedia} style={{ padding: '8px 12px', background: '#0284c7', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Upload</button>
+                    </div>
+                    </div>
+                </div>
+                )}
+
+                {openMaterialModal && (
+                <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+                    <div style={{ background: '#fff', padding: '25px', borderRadius: '12px', width: '420px', boxShadow: '0 4px 20px rgba(0,0,0,0.15)' }}>
+                    <h3 style={{ marginBottom: '15px', color: '#1e293b' }}>Add New Material Item</h3>
+                    
+                    <form onSubmit={handleAddMaterial}>
+                        <div style={{ marginBottom: '12px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '5px', color: '#475569' }}>Material Name</label>
+                        <input
+                            type="text"
+                            placeholder="e.g. Ceramic Tile"
+                            value={materialName}
+                            onChange={(e) => setMaterialName(e.target.value)}
+                            required
+                            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                        />
+                        </div>
+
+                        <div style={{ marginBottom: '12px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '5px', color: '#475569' }}>Store Name</label>
+                        <input
+                            type="text"
+                            placeholder="e.g. Domino"
+                            value={storeName}
+                            onChange={(e) => setStoreName(e.target.value)}
+                            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                        />
+                        </div>
+
+                        <div style={{ marginBottom: '12px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '5px', color: '#475569' }}>Quantity</label>
+                        <input
+                            type="number"
+                            step="any"
+                            placeholder="e.g. 46"
+                            value={quantity}
+                            onChange={(e) => setQuantity(e.target.value)}
+                            required
+                            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                        />
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '5px', color: '#475569' }}>Unit Price (GEL)</label>
+                        <input
+                            type="number"
+                            step="any"
+                            placeholder="e.g. 15"
+                            value={unitPrice}
+                            onChange={(e) => setUnitPrice(e.target.value)}
+                            required
+                            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                        />
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                        <button
+                            type="button"
+                            onClick={() => setOpenMaterialModal(false)}
+                            style={{ padding: '8px 14px', background: '#cbd5e1', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '500' }}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            style={{ padding: '8px 14px', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}
+                        >
+                            Add Material
+                        </button>
+                        </div>
+                    </form>
+                    </div>
+                </div>
+                )}
+                {/* پاپ‌آپ تغییر طراح پروژه */}
+                {openChangeDesignerModal && (
+                <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+                    <div style={{ background: '#fff', padding: '25px', borderRadius: '12px', width: '400px', boxShadow: '0 4px 20px rgba(0,0,0,0.15)' }}>
+                    <h3 style={{ marginBottom: '15px', color: '#1e293b' }}>Change Assigned Designer</h3>
+                    
+                    <div style={{ marginBottom: '20px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '5px', color: '#475569' }}>Select New Designer</label>
+                        <select
+                        value={selectedDesigner}
+                        onChange={(e) => setSelectedDesigner(e.target.value)}
+                        style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                        >
+                        <option value="">-- Choose Designer --</option>
+                        {/* فرض بر این است که لیست طراحان یا کاربران را در state داری */}
+                        {designers?.filter(d => d.role !== 'OWNER' && !d.is_superuser).map(d => (
+                            <option key={d.id} value={d.id}>{d.username}</option>
+                        ))}
+                        </select>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                        <button
+                        onClick={() => setOpenChangeDesignerModal(false)}
+                        style={{ padding: '8px 14px', background: '#cbd5e1', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '500' }}
+                        >
+                        Cancel
+                        </button>
+                        <button
+                        onClick={async () => {
+                            try {
+                            await API.patch(`projects/${id}/`, { designer: selectedDesigner });
+                            alert('Designer updated successfully!');
+                            window.location.reload();
+                            } catch (err) {
+                            console.error('Error updating designer:', err);
+                            alert('Failed to update designer.');
+                            }
+                        }}
+                        style={{ padding: '8px 14px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}
+                        >
+                        Update Designer
+                        </button>
+                    </div>
+                    </div>
+                </div>
+                )}
+
+                {/* پاپ‌آپ تغییر استاتوس پروژه */}
+                {openChangeStatusModal && (
+                <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+                    <div style={{ background: '#fff', padding: '25px', borderRadius: '12px', width: '400px', boxShadow: '0 4px 20px rgba(0,0,0,0.15)' }}>
+                    <h3 style={{ marginBottom: '15px', color: '#1e293b' }}>Change Project Status</h3>
+                    
+                    <div style={{ marginBottom: '20px' }}>
+                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '5px', color: '#475569' }}>Select Status</label>
+                        <select
+                        value={selectedStatus}
+                        onChange={(e) => setSelectedStatus(e.target.value)}
+                        style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+                        >
+                        <option value="">-- Choose Status --</option>
+                        <option value="DRAFT">Draft</option>
+                        <option value="PENDING_REVIEW">Pending Manager Review</option>
+                        <option value="APPROVED">Approved by Manager</option>
+                        <option value="CHANGED_REQUESTED">Change Request</option>
+                        </select>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                        <button
+                        onClick={() => setOpenChangeStatusModal(false)}
+                        style={{ padding: '8px 14px', background: '#cbd5e1', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '500' }}
+                        >
+                        Cancel
+                        </button>
+                        <button
+                        onClick={async () => {
+                            try {
+                                await API.patch(`projects/${id}/status/`, { status: selectedStatus });
+                                alert('Status updated successfully!');
+                                window.location.reload();
+                            }   catch (err) {
+                                console.error('Error updating status:', err);
+                                alert('Failed to update status.');
+                                }
+                            }}
+                            style={{ padding: '8px 14px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}
+                        >
+                            Update Status
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
         </div>
     );
 }
