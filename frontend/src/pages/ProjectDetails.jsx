@@ -1,6 +1,7 @@
 import React, { useEffect, useState} from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import API from '../services/api';
+import Navbar from "./Navbar";
 
 
 export default function ProjectDetail() {
@@ -201,6 +202,7 @@ export default function ProjectDetail() {
 
     return (
         <div style={{ padding: '30px', fontFamily: 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif', background: '#f4f6f9', minHeight: '100vh', direction: 'ltr' }}>
+            <Navbar />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', position: 'relative' }}>
             
             <button
@@ -232,7 +234,7 @@ export default function ProjectDetail() {
                     border: '1px solid #e2e8f0'
                 }}>
                     <div
-                    onClick={() => { setActionDropdownOpen(false); navigate('/swap-catalog'); }}
+                    onClick={() => { setActionDropdownOpen(false); openSwapWindow(); }}
                     style={{ padding: '10px 16px', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '14px', color: '#334155' }}
                     onMouseEnter={(e) => e.target.style.backgroundColor = '#f8fafc'}
                     onMouseLeave={(e) => e.target.style.backgroundColor = '#fff'}

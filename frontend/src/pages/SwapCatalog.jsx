@@ -26,6 +26,13 @@ export default function SwapCatalog() {
         fetchCatalog();
     }, []);
 
+    const uniqueMaterials = items.filter((item, index, self) => 
+        index === self.findIndex((t) =>
+            (t.material_name || "").toLowerCase() === (item.material_name || "").toLowerCase() &&
+            (t.store_name || "").toLowerCase() === (item.store_name || "").toLowerCase()
+        )
+    );
+
     if (loading) return <div style={{ padding: "40px", textAlign: "center" }}>Loading Catalog...</div>;
     if (error) return <div style={{ padding: "40px", color: "red", textAlign: "center" }}>{error}</div>;
 
@@ -36,22 +43,41 @@ export default function SwapCatalog() {
                 <p style={{ color: "#64748b", margin: "5px 0 0 0" }}>Showcase models aand options directly to clients</p>
             </header>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: "20px" }}>
-                {items.length > 0 ? (
-                    items.map((item) => {
+                {uniqueMaterials.length > 0 ? (
+                    uniqueMaterials.map((item) => {
                         const imageUrl = item.image_url
                             ? (String(item.imageUrl).startsWith('http') ? item.image_url : `${import.meta.env.VITE_API_BASE_URL}${item.image_url}`)
                             : null;
                         return (
                             <div
                                 key={item.id}
+                                onClick={() => {
+                                    if (item.product_url) {
+                                        window.open(item.product_url, '_blank');
+                                    }   else {
+                                        const searchQuery = encodeURIComponent(`${item.store_name || ''} ${item.material_name || ''}`);
+                                        const searchUrl = `https://www.google.com/search?q=${searchQuery}`;
+                                        window.open(searchUrl, '_blank');
+                                    }
+                                }}
                                 style={{
                                     background: "#ffffff",
                                     borderRadius: "10px",
-                                    border: "1px ssolid #e2e8f0",
+                                    border: "1px solid #e2e8f0",
                                     overflow: "hidden",
                                     boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
                                     display: "flex",
-                                    flexDirection: "column"
+                                    flexDirection: "column",
+                                    cursor: "pointer",
+                                    transition: "transform 0.2s ease, box-shadow 0.2s ease"
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.transform = "translateY(-4px)";
+                                    e.currentTarget.style.boxShadow = "0 6px 16px rgba(0, 0, 0, 0.1)";
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.transform = "translateY(0)";
+                                    e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.05)";
                                 }}
                             >
                                 <div style={{ height: "160px" ,backgroundColor: "#e2e8f0", display: "flex", alignItems: "center", justifyContent: "center"}}>
@@ -86,7 +112,7 @@ export default function SwapCatalog() {
                     })
                 )   :   (
                     <div style={{ gridColumn: "1 / -1", textAlign: "center", color: "#64748b", padding: "40px" }}>
-                        No Materiaal items available in catalog.
+                        No Material items available in catalog.
                     </div>
                 )}
             </div>

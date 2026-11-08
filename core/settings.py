@@ -171,3 +171,6 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(days=7),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
 }
+
+EXPORT_COMPANY_NAME = "Mshenoveli"
+EXPORT_LOGO_PATH = BASE_DIR/"assets"/"logo.png"
